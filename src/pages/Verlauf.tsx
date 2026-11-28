@@ -35,7 +35,7 @@ export default function Verlauf() {
                   <li key={workout.id}>
                     <a className="item" href={`#/auswertung/${encodeURIComponent(workout.id)}`}>
                       <span className="icon-tile">
-                        <Icon name="dumbbell" />
+                        <Icon name={workout.split === 'upper' ? 'upperBody' : 'lowerBody'} />
                       </span>
                       <span className="item__main">
                         <span className="item__title">{formatShortDate(workout.date)}</span>

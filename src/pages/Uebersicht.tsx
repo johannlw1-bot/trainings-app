@@ -9,7 +9,7 @@ import { loadBodyWeights } from '../lib/bodyWeightDb';
 import { addDays, toLocalDate } from '../lib/dates';
 import { elapsedMs, formatDurationShort, formatTimer, workoutDuration } from '../lib/duration';
 import { greeting, USER_NAME } from '../lib/greeting';
-import { calendarMonths, trainedDaysIn, trainingsThisWeek, type CalendarMonth } from '../lib/overview';
+import { calendarMonths, trainedDaysIn, trainingsThisWeek, weekStart, type CalendarMonth } from '../lib/overview';
 import { loadPlan } from '../lib/planDb';
 import { TRAININGS_PER_WEEK, nextTraining, splitForDate, splitLabel } from '../lib/schedule';
 import { formatVolume, formatVolumeChange, weeklyVolume, type VolumeSet } from '../lib/volume';
@@ -142,7 +142,7 @@ export default function Uebersicht() {
       getActiveWorkout(),
       loadWorkouts(),
       loadBodyWeights(),
-      loadVolumeSets(addDays(today, -13)),
+      loadVolumeSets(addDays(weekStart(today), -7)),
       split ? loadPlan(split) : Promise.resolve([]),
     ]);
     setData({ active, workouts, weights, volumeSets, planCount: plan.length });
@@ -271,7 +271,7 @@ export default function Uebersicht() {
       <a className="card volume-card" href="#/volumen">
         <span className="item__main">
           <span className="item__title">Bewegtes Gewicht</span>
-          <span className="item__sub">Letzte 7 Tage</span>
+          <span className="item__sub">Diese Woche</span>
         </span>
         <span className="volume-card__value">
           <span className="num num--l">

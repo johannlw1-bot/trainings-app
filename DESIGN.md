@@ -210,7 +210,9 @@ Icons kommen aus `src/components/Icon.tsx`: Linien-Icons, Strichstärke 2, runde
 
 `.item-list` mit `.item`: Jeder Eintrag ist eine eigene Anthrazit-Karte (`--radius-item`, mindestens 68 px hoch, 10 px Abstand). Links die Icon-Kachel, daneben Titel (weiß, 600) und Nebeninfo (grau), rechts ein Wert als Zahl M oder ein grauer Pfeil. Ohne Kachel: `.item--plain`.
 
-Verwendet für: „Trainingsplan“ in den Einstellungen, Verlauf, Übersicht während des Trainings, Zeit pro Übung in der Auswertung, Zeiten im Übungsdetail.
+Verwendet für: „Trainingsplan“ in den Einstellungen, Verlauf, Übersicht während des Trainings, Zeit pro Übung in der Auswertung, letzte Trainings im Übungsdetail.
+
+Im **Verlauf** zeigt die Kachel, welcher Teil trainiert wurde: Shirt (`upperBody`) für Oberkörper, Hose (`lowerBody`) für Unterkörper.
 
 ### Karte
 
@@ -327,7 +329,7 @@ Aufbau nach Referenz 6: oben der Gruß klein und grau, darunter der Name als Tit
 - **Wochenring** (`.week-ring`): 52 px, Ring Weiß 12 %, Bogen gelb, in der Mitte die Zahl der Trainingstage dieser Woche (Mo bis So), daneben „2 von 4 diese Woche“
 - **Trainingskalender** (`.calendar-card`): breite Anthrazit-Karte, drei Monate nebeneinander mit Monatsnamen, darunter ein Raster aus 6-px-Punkten in sieben Wochentagsspalten (Mo zuerst). Vergangene Tage Weiß 22 %, künftige Weiß 7 %, Trainingstage gelb mit leichtem gelbem Schein, heute weiß umrandet. Darunter „Trainingskalender“ mit Anzahl und grauem Pfeil
 - **Training-Kachel als Startknopf:** An Trainingstagen ist sie ein `button.tile` und startet sofort („Tippen zum Starten“), sonst ein Link (läuft, erledigt) oder an Ruhetagen eine Anzeige ohne Tippfläche
-- **Wochenvolumen** (`.volume-card`): breite Anthrazit-Karte wie „Volume lifted“, öffnet die Seite „Bewegtes Gewicht“. Links „Bewegtes Gewicht“ und „Letzte 7 Tage“, rechts der Wert als Zahl L (höchstens 36 px, Tausenderpunkt) und darunter grau der Vergleich zur Vorwoche
+- **Wochenvolumen** (`.volume-card`): breite Anthrazit-Karte wie „Volume lifted“, öffnet die Seite „Bewegtes Gewicht“. Links „Bewegtes Gewicht“ und „Diese Woche“, rechts der Wert als Zahl L (höchstens 36 px, Tausenderpunkt) und darunter grau der Vergleich zur Vorwoche. Gezählt wird die Kalenderwoche (Mo bis So) mit Aufwärmsätzen, verglichen mit der ganzen Vorwoche
 
 ## Diagramme
 
@@ -350,7 +352,19 @@ Festgelegt für die Körpergewicht-Seite und das Fortschrittsdiagramm, gebaut wi
 
 ### Balkendiagramm
 
-`BarChart` (Seite „Bewegtes Gewicht“): ohne Karte, bis an den Bildschirmrand, ohne Achsen und Hilfslinien. Balken höchstens 30 px breit, oben gerundet (bis 8 px), grau (`.bar`, wie `--chart-mark`), nur der hervorgehobene (aktuelle Woche) gelb (`.bar--highlight`). Über jedem Balken der Wert in 11 px (grau, beim gelben Balken weiß und fett), ab 1000 kg in Tonnen („32,4 t“). Darunter die Beschriftung im Achsenstil („KW 47“). Ein Wert von 0 bleibt als flacher Strich sichtbar.
+`BarChart` (Seite „Bewegtes Gewicht“): ohne Karte, bis an den Bildschirmrand, ohne Achsen und Hilfslinien. Balken höchstens 30 px breit, oben gerundet (bis 8 px), grau (`.bar`, wie `--chart-mark`), nur der hervorgehobene (aktuelle Woche) gelb (`.bar--highlight`). Über jedem Balken der Wert in 11 px (grau, beim gelben Balken weiß und fett), ab 1000 kg in Tonnen („32,4 t“). Darunter die Beschriftung im Achsenstil („KW 47“). Ein Wert von 0 bleibt als flacher Strich sichtbar. Die Balken beginnen mit der ersten vollen Trainingswoche: Die Woche des allerersten Trainings und alles davor fehlen, in der ersten Trainingswoche entfällt das Diagramm ganz.
+
+### Gewichtsdiagramm der Übung
+
+Oben auf der Übungsseite (`#/uebung/<id>`), Aufbau wie im Körpergewicht: Beschriftung („Schwerstes Arbeitsgewicht“), der neueste Wert als Zahl L (weiß), „Zuletzt am 26.11.“, darunter der Umschalter „Gewicht / Geschätztes 1RM“ und das `LineChart` bis an den Bildschirmrand (geschwungene gelbe Linie, Verlauf darunter, letzter Punkt mit Schildchen). Ein Punkt pro Trainingstag, Aufwärmsätze zählen nicht. Das 1RM wird nach Epley geschätzt (Gewicht × (1 + Wdh / 30)). Übungen ganz ohne Zusatzgewicht zeigen kein Diagramm.
+
+### Aufklappbares Training (`.visit`)
+
+Liste „Letzte Trainings“ auf der Übungsseite. Jedes `li.visit` ist eine Listen-Karte, die Kopfzeile ein Button (`.item.visit__toggle`, `aria-expanded`): Datum, grau „3 Sätze · bis 80 kg“, rechts ein grauer Pfeil nach unten bzw. oben. Aufgeklappt folgen in derselben Karte, durch eine feine Linie getrennt, die Sätze (`.visit__set`: Nummer bzw. „A“ grau, Gewicht und Wiederholungen in 17 px / 600 mit Tabellenziffern) und „Zeit bei dieser Übung“ mit dem Wert als Zahl M. Immer nur ein Training offen. Kein Sprung zur Auswertung.
+
+## Navigation
+
+Feste Rangfolge, kein Kreislauf: Verlauf → Auswertung eines Trainings → Übungsseite. Die Übungsseite verlinkt nicht zurück auf eine Auswertung. Der Zurück-Pfeil führt immer eine Ebene zurück, dorthin, woher man kam (Browser-Verlauf, `src/nav.ts`), nur bei direktem Aufruf auf die Ausweichseite.
 
 ### Abgleich-Karte
 

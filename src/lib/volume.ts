@@ -1,4 +1,5 @@
-// Wochenvolumen: bewegte Kilos (Gewicht × Wiederholungen) aller Arbeitssätze.
+// Wochenvolumen: bewegte Kilos (Gewicht × Wiederholungen) aller Sätze, auch der Aufwärmsätze.
+// Ausnahme von der Regel „Aufwärmsätze zählen nicht mit“, ausdrücklich so gewünscht (28.11.2026).
 
 import type { LocalDate } from '../db';
 import { addDays } from './dates';
@@ -14,25 +15,26 @@ export interface VolumeSet {
   exerciseId?: string;
 }
 
-/** Volumen der Arbeitssätze von `from` bis `to` (beide eingeschlossen). Aufwärmsätze zählen nicht. */
+/** Volumen aller Sätze von `from` bis `to` (beide eingeschlossen), Aufwärmsätze eingeschlossen. */
 export function volumeBetween(sets: VolumeSet[], from: LocalDate, to: LocalDate): number {
   return sets
-    .filter((set) => !set.warmup && set.date >= from && set.date <= to)
+    .filter((set) => set.date >= from && set.date <= to)
     .reduce((sum, set) => sum + set.weightKg * set.reps, 0);
 }
 
 export interface WeeklyVolume {
-  /** Letzte 7 Tage einschließlich heute */
+  /** Aktuelle Kalenderwoche, Montag bis Sonntag */
   currentKg: number;
-  /** Die 7 Tage davor */
+  /** Die ganze Vorwoche, Montag bis Sonntag */
   previousKg: number;
   changeKg: number;
 }
 
-/** Volumen der letzten 7 Tage und Vergleich mit den 7 Tagen davor. */
+/** Volumen der aktuellen Kalenderwoche (Mo bis So) und Vergleich mit der Vorwoche. */
 export function weeklyVolume(sets: VolumeSet[], today: LocalDate): WeeklyVolume {
-  const currentKg = volumeBetween(sets, addDays(today, -6), today);
-  const previousKg = volumeBetween(sets, addDays(today, -13), addDays(today, -7));
+  const monday = weekStart(today);
+  const currentKg = volumeBetween(sets, monday, addDays(monday, 6));
+  const previousKg = volumeBetween(sets, addDays(monday, -7), addDays(monday, -1));
   return { currentKg, previousKg, changeKg: currentKg - previousKg };
 }
 
@@ -70,11 +72,21 @@ export interface ExerciseVolume {
   volumeKg: number;
 }
 
-/** Volumen pro Übung von `from` bis `to`, größtes zuerst. Übungen nur mit Aufwärmsätzen fehlen. */
+/**
+ * Nur die vollen Trainingswochen: Die Woche mit dem allerersten Training (meist angebrochen)
+ * und alles davor fällt weg. Ohne erstes Training bleibt nichts übrig.
+ */
+export function fullTrainingWeeks(weeks: WeekVolume[], firstTrainingDate: LocalDate | undefined): WeekVolume[] {
+  if (firstTrainingDate === undefined) return [];
+  const firstWeek = weekStart(firstTrainingDate);
+  return weeks.filter((week) => week.weekStart > firstWeek);
+}
+
+/** Volumen pro Übung von `from` bis `to`, größtes zuerst, Aufwärmsätze eingeschlossen. */
 export function exerciseVolumes(sets: VolumeSet[], from: LocalDate, to: LocalDate): ExerciseVolume[] {
   const totals = new Map<string, number>();
   for (const set of sets) {
-    if (set.warmup || set.exerciseId === undefined || set.date < from || set.date > to) continue;
+    if (set.exerciseId === undefined || set.date < from || set.date > to) continue;
     totals.set(set.exerciseId, (totals.get(set.exerciseId) ?? 0) + set.weightKg * set.reps);
   }
   return [...totals]

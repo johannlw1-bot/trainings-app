@@ -12,6 +12,7 @@ import { replaceHash, returnTo } from '../nav';
 /**
  * Zusammenfassung eines Trainings (#/auswertung/<id>): Gesamtzeit, Sätze, Zeit pro Übung.
  * Direkt nach dem Beenden (#/auswertung/<id>/neu) steht unten „Fertig“.
+ * Rangfolge: Verlauf → Auswertung → Übungsseite. Die Übungsseite führt nicht hierher zurück.
  */
 export default function Auswertung({ param, extra }: PageProps) {
   // undefined = wird geladen, null = nicht gefunden
@@ -50,6 +51,7 @@ export default function Auswertung({ param, extra }: PageProps) {
       <SubpageHeader
         label={`${formatShortDate(workout.date)} · ${splitLabel(workout.split)}`}
         title={justFinished ? 'Geschafft' : 'Auswertung'}
+        fallback="#/verlauf"
       />
 
       <div className="stack">

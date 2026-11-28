@@ -39,6 +39,11 @@ export async function loadVolumeSets(since: LocalDate): Promise<VolumeSet[]> {
   }));
 }
 
+/** Tag des allerersten Trainings, falls es eines gibt. */
+export async function loadFirstWorkoutDate(): Promise<LocalDate | undefined> {
+  return (await db.workouts.orderBy('date').first())?.date;
+}
+
 export async function getActiveWorkout(): Promise<Workout | undefined> {
   const open = (await db.workouts.toArray()).filter((workout) => !workout.finishedAt);
   return open.sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
@@ -210,10 +215,12 @@ export interface ExerciseVisit {
   /** Zeit bei dieser Übung, fehlt bei Trainings von vor der Zeitmessung */
   timeMs?: number;
   workingSets: number;
+  /** Alle Sätze dieser Übung im Training, Aufwärmsätze zuerst, dann nach Nummer */
+  sets: (LoggedSet & { warmup: boolean })[];
 }
 
-/** Wie lange die letzten beendeten Trainings bei einer Übung gedauert haben, neueste zuerst. */
-export async function loadExerciseVisits(exerciseId: string, limit: number): Promise<ExerciseVisit[]> {
+/** Beendete Trainings mit einer Übung, neueste zuerst: Sätze und Zeit bei dieser Übung. */
+export async function loadExerciseVisits(exerciseId: string, limit = Infinity): Promise<ExerciseVisit[]> {
   const [sets, segments] = await Promise.all([
     db.sets
       .where('[exerciseId+workoutId]')
@@ -235,6 +242,10 @@ export async function loadExerciseVisits(exerciseId: string, limit: number): Pro
         ? exerciseTimes(own, Date.parse(workout.finishedAt!)).get(exerciseId)
         : undefined,
       workingSets: sets.filter((set) => set.workoutId === workout.id && !set.warmup).length,
+      sets: sets
+        .filter((set) => set.workoutId === workout.id)
+        .sort((a, b) => Number(b.warmup) - Number(a.warmup) || a.setNumber - b.setNumber)
+        .map(({ setNumber, weightKg, reps, warmup }) => ({ setNumber, weightKg, reps, warmup })),
     };
   });
 }
