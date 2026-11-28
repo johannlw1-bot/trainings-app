@@ -58,3 +58,62 @@ export function paddedDomain(values: number[], minSpan = 2): [number, number] {
   const pad = (max - min) * 0.12;
   return [min - pad, max + pad];
 }
+
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Fläche, in der sich zwei Rechtecke überdecken, 0 wenn sie sich nicht berühren. */
+export function overlap(a: Box, b: Box): number {
+  const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+
+/**
+ * Platz für das Schildchen am hervorgehobenen Punkt: der Reihe nach über dem Punkt, links darüber,
+ * links daneben, darunter und links darunter. Genommen wird die erste Lage, die ganz im Diagramm liegt
+ * und weder den Punkt noch eine Achsenbeschriftung (`obstacles`) berührt. Passt keine, die mit der
+ * kleinsten Überdeckung.
+ */
+export function placeTag(
+  point: Point,
+  size: { width: number; height: number },
+  obstacles: Box[],
+  bounds: { width: number; height: number },
+  inset = 4,
+): { x: number; y: number } {
+  const { width, height } = size;
+  const gap = 14;
+  const clampX = (x: number) => Math.min(bounds.width - inset - width, Math.max(inset, x));
+  const candidates = [
+    { x: clampX(point.x - width / 2), y: point.y - height - gap },
+    { x: point.x - width - gap / 2, y: point.y - height - gap / 2 },
+    { x: point.x - width - gap, y: point.y - height / 2 },
+    { x: clampX(point.x - width / 2), y: point.y + gap },
+    { x: point.x - width - gap / 2, y: point.y + gap / 2 },
+  ];
+  const dotRadius = 11;
+  const blockers: Box[] = [
+    { x: point.x - dotRadius, y: point.y - dotRadius, width: 2 * dotRadius, height: 2 * dotRadius },
+    ...obstacles,
+  ];
+
+  let best = candidates[0];
+  let bestScore = Infinity;
+  for (const c of candidates) {
+    const box = { ...c, width, height };
+    const inside =
+      c.x >= inset && c.y >= inset && c.x + width <= bounds.width - inset && c.y + height <= bounds.height - inset;
+    const score = blockers.reduce((sum, b) => sum + overlap(box, b), 0) + (inside ? 0 : 1e6);
+    if (score === 0) return c;
+    if (score < bestScore) {
+      best = c;
+      bestScore = score;
+    }
+  }
+  return best;
+}

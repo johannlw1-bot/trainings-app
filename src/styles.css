@@ -204,6 +204,8 @@ button {
   /* Seitentitel nie mitten im Wort trennen */
   -webkit-hyphens: manual;
   hyphens: manual;
+  /* Nur ein Wort, das allein breiter als der Bildschirm ist, wird umbrochen. */
+  overflow-wrap: break-word;
 }
 
 /* Name in der Begrüßung: immer eine eigene, ungetrennte Zeile */
@@ -940,6 +942,8 @@ button {
   /* Seitentitel nie mitten im Wort trennen */
   -webkit-hyphens: manual;
   hyphens: manual;
+  /* Nur ein Wort, das allein breiter als der Bildschirm ist, wird umbrochen. */
+  overflow-wrap: break-word;
 }
 
 /* Name in der Begrüßung: immer eine eigene, ungetrennte Zeile */
@@ -1178,7 +1182,12 @@ button {
   position: fixed;
   inset: 0;
   z-index: 20;
+  /* Nur senkrecht scrollen: Das Leuchten der aktuellen Übung wird am Bildschirmrand abgeschnitten,
+     statt das Blatt zu verbreitern. (clip geht neben auto nicht, daher hidden.) */
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   background: var(--bg);
 }
 
@@ -1190,6 +1199,8 @@ button {
   margin: 0 auto;
   padding: calc(env(safe-area-inset-top) + var(--space-2)) calc(env(safe-area-inset-right) + var(--space-4))
     calc(env(safe-area-inset-bottom) + var(--space-5)) calc(env(safe-area-inset-left) + var(--space-4));
+  /* Schneidet das Leuchten an der Kante ab, ohne dass dabei waagrecht etwas zum Scrollen entsteht. */
+  overflow-x: clip;
 }
 
 /* ---------- Diagramm (Körpergewicht, Fortschritt) ---------- */

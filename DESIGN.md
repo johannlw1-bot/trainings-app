@@ -311,7 +311,7 @@ SVG in einer Glas-Karte mit Leuchten in der Mitte (`.ring__card.glow.glow--cente
 
 ### Blatt
 
-`.sheet`: legt sich über den ganzen Bildschirm (Übersicht während des Trainings). Oben rechts das X, darunter Titel und Beschriftung wie im Seitenkopf, dann Listen-Karten mit Status-Kachel, Name, Status und Zeit. Die aktuelle Übung hat einen gelben Namen.
+`.sheet`: legt sich über den ganzen Bildschirm (Übersicht während des Trainings). Oben rechts das X, darunter Titel und Beschriftung wie im Seitenkopf, dann Listen-Karten mit Status-Kachel, Name, Status und Zeit. Die aktuelle Übung hat einen gelben Namen. Das Blatt scrollt nur senkrecht, das Leuchten der aktuellen Übung wird am Bildschirmrand abgeschnitten und verbreitert die Seite nie.
 
 ### Gewichtsfeld
 
@@ -340,9 +340,9 @@ Festgelegt für die Körpergewicht-Seite und das Fortschrittsdiagramm, gebaut wi
 | Linie | `.chart__line` | Gelb, 3 px, **geschwungen** (geglättete Kurve durch die Punkte, keine Ecken), runde Enden |
 | Fläche darunter | `<linearGradient>` mit `.chart__area-top` / `.chart__area-bottom` | Gelb 32 % direkt unter der Linie, nach unten ausblendend bis ganz durchsichtig, sodass sie ins Schwarz ausläuft |
 | Aktueller Wert | `.chart__highlight` | Gelber Punkt mit 3 px weißem Ring |
-| Schildchen | `.chart__tag` + `.chart__tag-text` | Kleine Fläche `--surface-2` mit `--radius-inner` über dem aktuellen Punkt, darin das Datum („5. Juni“) oder der Wert, weiß, 13 px, 600 |
+| Schildchen | `.chart__tag` + `.chart__tag-text` | Kleine Fläche `--surface-2` mit `--radius-inner` über dem aktuellen Punkt, darin das Datum („5. Juni“) oder der Wert, weiß, 13 px, 600. Berührt es dort eine Achsenzahl oder den Rand, rückt es links darüber, links daneben oder darunter (`placeTag` in `src/lib/chart.ts`) |
 | Einzelwerte | `.chart__mark` | Kleine Punkte in `#4a4a50`, falls nötig (z. B. Tageswerte unter dem 7-Tage-Durchschnitt) |
-| Achsentext | `.chart__axis` | 12 px, grau, normale Schreibweise |
+| Achsentext | `.chart__axis` | 12 px, grau, normale Schreibweise. Werte der Hilfslinien rechtsbündig, nur wenn der hervorgehobene Punkt dort sitzt, links |
 | Hilfslinien | `.chart__grid` | Höchstens drei, waagrecht, kaum sichtbar, oft ganz weglassen |
 
 - Das Diagramm steht ohne eigene Karte direkt auf dem schwarzen Grund und darf bis an den Bildschirmrand reichen, wie in der Vorlage
