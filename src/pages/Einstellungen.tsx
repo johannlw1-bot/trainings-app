@@ -67,7 +67,7 @@ export default function Einstellungen() {
               </span>
               <span className="item__main">
                 <span className="item__title">Trainingsplan</span>
-                <span className="item__sub">Oberkörper und Unterkörper bearbeiten</span>
+                <span className="item__sub">Oberkörper, Beine, Push und Pull bearbeiten</span>
               </span>
               <Icon name="chevron" className="item__chevron" />
             </a>

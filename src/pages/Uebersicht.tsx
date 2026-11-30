@@ -3,7 +3,7 @@ import Icon from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { useDataVersion } from '../components/useDataVersion';
 import { useNow } from '../components/useNow';
-import type { BodyWeight, Split, Workout } from '../db';
+import type { BodyWeight, Day, Workout } from '../db';
 import { formatChange, formatKg1, weightSummary } from '../lib/bodyWeight';
 import { loadBodyWeights } from '../lib/bodyWeightDb';
 import { addDays, toLocalDate } from '../lib/dates';
@@ -169,7 +169,7 @@ export default function Uebersicht() {
   const volume = weeklyVolume(data.volumeSets, today);
   const next = nextTraining(now);
 
-  const start = async (which: Split) => {
+  const start = async (which: Day) => {
     await startWorkout(which, today);
     window.location.hash = '#/einheit';
   };

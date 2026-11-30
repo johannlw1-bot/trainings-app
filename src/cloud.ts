@@ -1,6 +1,7 @@
 // Abgleich zwischen iPhone und Mac über Dexie Cloud: Start, Anmelden, Abmelden, fester Plan.
 // Ohne Anmeldung läuft alles lokal. Andere Server als Dexie Cloud gibt es nicht.
 import { db } from './db';
+import { migrateToDays } from './lib/dayPlanDb';
 import { migrateLegacyData } from './lib/legacyDb';
 import { buildDefaultPlan } from './lib/seed';
 import { mergeStash, restoreStash, stashLocalData } from './lib/stashDb';
@@ -75,7 +76,8 @@ let loginInProgress = false;
  * - Angemeldet, nach dem Abgleich: zurückgehaltene Daten des Geräts zusammenführen, dann den festen
  *   Plan eintragen, falls es noch gar keine Übungen gibt.
  * - Nicht angemeldet (auch nach abgebrochenem Anmelden oder nach dem Abmelden, das die Daten auf
- *   dem Gerät leert): zurückgehaltene Daten zurücklegen, fester Plan, damit die App benutzbar ist.
+ *   dem Gerät leert): zurückgehaltene Daten zurücklegen, einen alten Plan mit zwei Listen auf die
+ *   vier Tage umstellen, fester Plan, damit die App benutzbar ist.
  */
 async function settle(): Promise<void> {
   if (isLoggedIn()) {
@@ -85,6 +87,7 @@ async function settle(): Promise<void> {
   } else {
     if (loginInProgress) return;
     await restoreStash();
+    await migrateToDays(false);
     await seedDefaultPlan();
   }
   bumpDataVersion();

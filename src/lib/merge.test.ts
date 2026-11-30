@@ -27,13 +27,13 @@ function defaultPlanWithIds(prefix: string): BackupTables {
 function macPlan(): BackupTables {
   const plan = defaultPlanWithIds('mac');
   plan.exercises = plan.exercises.map((e) =>
-    e.name === 'Seitheben (Maschine/Kabel)'
-      ? { ...e, name: 'Seitheben' }
-      : e.name === 'Reverse Butterfly'
-        ? { ...e, name: 'FacePull' }
+    e.name === 'Seitheben'
+      ? { ...e, name: 'Seitheben (Kabel)' }
+      : e.name === 'FacePull'
+        ? { ...e, name: 'Face Pulls' }
         : e,
   );
-  plan.planEntries = plan.planEntries.map((p) => (p.order === 0 ? { ...p, targetSets: 4 } : p));
+  plan.planEntries = plan.planEntries.map((p) => (p.order === 0 ? { ...p, targetSets: 5 } : p));
   return plan;
 }
 
@@ -69,7 +69,7 @@ describe('mergeLocalIntoCloud', () => {
 
   it('behält Sätze an einer Übung, die die Cloud nicht kennt, ohne sie in den Plan zu nehmen', () => {
     const local = defaultPlanWithIds('phone');
-    const reverse = local.exercises.find((e) => e.name === 'Reverse Butterfly')!;
+    const reverse = local.exercises.find((e) => e.name === 'FacePull')!;
     local.workouts = [workout];
     local.sets = [{ id: 'setLocal', workoutId: workout.id, exerciseId: reverse.id, warmup: false, setNumber: 1, weightKg: 30, reps: 12 }];
 
@@ -89,11 +89,16 @@ describe('mergeLocalIntoCloud', () => {
     const cloud = macPlan();
 
     const merged = mergeLocalIntoCloud(cloud, local);
-    const upperInCloud = cloud.planEntries.filter((p) => p.split === 'upper').length;
-    // Dips neu; „Seitheben (Maschine/Kabel)“ und „Reverse Butterfly“ heißen am Mac anders und
-    // kommen deshalb aus dem geänderten Plan des Geräts ebenfalls dazu.
-    expect(merged.exercises.map((e) => e.name).sort()).toEqual(['Dips', 'Reverse Butterfly', 'Seitheben (Maschine/Kabel)']);
-    expect(merged.planEntries.map((p) => p.order)).toEqual([upperInCloud, upperInCloud + 1, upperInCloud + 2]);
+    const inCloud = (split: string) => cloud.planEntries.filter((p) => p.split === split).length;
+    // Dips neu; „Seitheben“ und „FacePull“ heißen am Mac anders und kommen deshalb aus dem
+    // geänderten Plan des Geräts ebenfalls dazu, Seitheben an beiden Tagen als eine Übung.
+    expect(merged.exercises.map((e) => e.name).sort()).toEqual(['Dips', 'FacePull', 'Seitheben']);
+    expect(merged.planEntries.map((p) => `${p.split} ${p.order}`).sort()).toEqual([
+      `pull ${inCloud('pull')}`,
+      `push ${inCloud('push')}`,
+      `upper ${inCloud('upper')}`,
+      `upper ${inCloud('upper') + 1}`,
+    ]);
     // Gleichnamige Übungen behalten die Ziele aus der Cloud.
     expect(merged.planEntries.every((p) => merged.exercises.some((e) => e.id === p.exerciseId))).toBe(true);
   });
@@ -103,7 +108,7 @@ describe('mergeLocalIntoCloud', () => {
     cloud.exercises.push({ id: 'macDips', name: 'Dips', archived: true });
     const local = { ...empty(), exercises: [{ id: 'phoneDips', name: 'dips', archived: false }] };
     local.planEntries = [{
-      id: 'pphoneDips', split: 'lower', exerciseId: 'phoneDips', order: 0,
+      id: 'pphoneDips', split: 'legs', exerciseId: 'phoneDips', order: 0,
       warmupSets: 0, targetSets: 3, targetRepsMin: 8, targetRepsMax: 12,
     }];
 

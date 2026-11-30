@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { SubpageHeader } from '../components/PageHeader';
 import Stepper from '../components/Stepper';
-import type { Split } from '../db';
+import type { Day } from '../db';
 import {
   INITIAL_TARGETS,
   REPS_RANGE,
@@ -23,7 +23,14 @@ import {
   type NameResult,
   type PlanItem,
 } from '../lib/planDb';
-import { SPLITS, splitForDate, splitLabel } from '../lib/schedule';
+import { DAYS, nextTraining, splitForDate, splitLabel } from '../lib/schedule';
+
+const WEEKDAY_NAMES: Record<string, string> = { Mo: 'Montag', Di: 'Dienstag', Do: 'Donnerstag', Fr: 'Freitag' };
+
+/** „Push“, „Push und Pull“, „Beine, Push und Pull“ */
+function listJoin(items: string[]): string {
+  return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} und ${items[items.length - 1]}`;
+}
 
 const NAME_ERRORS: Record<Exclude<NameResult, 'ok'>, string> = {
   empty: 'Bitte einen Namen eingeben.',
@@ -94,7 +101,7 @@ function RowEditor({
   onClose,
 }: {
   item: PlanItem;
-  split: Split;
+  split: Day;
   onChanged: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -118,12 +125,12 @@ function RowEditor({
   };
 
   if (confirming) {
-    const other = splitLabel(split === 'upper' ? 'lower' : 'upper');
+    const others = listJoin(item.otherDays.map(splitLabel));
     return (
       <div className="row__editor" role="alertdialog" aria-label="Übung löschen">
         <p>
-          {item.inOtherList
-            ? `„${exercise.name}“ aus ${splitLabel(split)} löschen? In ${other} bleibt die Übung stehen.`
+          {item.otherDays.length > 0
+            ? `„${exercise.name}“ aus ${splitLabel(split)} löschen? Bei ${others} bleibt die Übung stehen.`
             : item.trained
               ? `„${exercise.name}“ löschen? Die Übung verschwindet aus dem Plan. Die bisher eingetragenen Sätze bleiben im Verlauf erhalten.`
               : `„${exercise.name}“ endgültig löschen? Die Übung wurde noch nie trainiert.`}
@@ -194,14 +201,14 @@ function RowEditor({
   );
 }
 
-/** Formular zum Hinzufügen: neuer Name oder eine Übung der anderen Liste, dazu die Ziele. */
+/** Formular zum Hinzufügen: neuer Name oder eine Übung eines anderen Tages, dazu die Ziele. */
 function AddForm({
   split,
   addable,
   onAdded,
   onClose,
 }: {
-  split: Split;
+  split: Day;
   addable: AddableExercise[];
   onAdded: () => Promise<void>;
   onClose: () => void;
@@ -219,7 +226,7 @@ function AddForm({
       setError('');
       await onAdded();
     } else {
-      setError(result === 'duplicate' ? 'Diese Übung steht schon in der Liste.' : NAME_ERRORS[result]);
+      setError(result === 'duplicate' ? `Diese Übung steht schon bei ${splitLabel(split)}.` : NAME_ERRORS[result]);
     }
   };
 
@@ -245,9 +252,7 @@ function AddForm({
 
       {addable.length > 0 && (
         <div className="field">
-          <span className="label">
-            Aus {splitLabel(split === 'upper' ? 'lower' : 'upper')} übernehmen
-          </span>
+          <span className="label">Von anderen Tagen übernehmen</span>
           <div className="chips">
             {addable.map((item) => (
               <button
@@ -286,8 +291,8 @@ function AddForm({
 }
 
 export default function Plan() {
-  // Startet mit der Liste von heute, an Ruhetagen mit Oberkörper.
-  const [split, setSplit] = useState<Split>(() => splitForDate(new Date()) ?? 'upper');
+  // Startet mit dem Tag von heute, an Ruhetagen mit dem nächsten Trainingstag.
+  const [split, setSplit] = useState<Day>(() => splitForDate(new Date()) ?? nextTraining(new Date()).split);
   const [items, setItems] = useState<PlanItem[] | null>(null);
   const [addable, setAddable] = useState<AddableExercise[]>([]);
   const [openEntryId, setOpenEntryId] = useState<string | null>(null);
@@ -303,7 +308,7 @@ export default function Plan() {
     reload();
   }, [reload]);
 
-  const switchTo = (next: Split) => {
+  const switchTo = (next: Day) => {
     if (next === split) return;
     setSplit(next);
     setItems(null);
@@ -311,34 +316,34 @@ export default function Plan() {
     setAdding(false);
   };
 
-  const current = SPLITS.find((list) => list.split === split)!;
+  const current = DAYS.find((item) => item.day === split)!;
 
   return (
     <>
-      <SubpageHeader label="Zwei Listen, vier Tage" title="Trainingsplan" fallback="#/einstellungen" />
+      <SubpageHeader label="Vier Trainingstage" title="Trainingsplan" fallback="#/einstellungen" />
 
       <div className="stack">
-        <div className="segmented" role="group" aria-label="Liste wählen">
-          {SPLITS.map((list) => (
+        <div className="segmented segmented--four" role="group" aria-label="Trainingstag wählen">
+          {DAYS.map((item) => (
             <button
-              key={list.split}
+              key={item.day}
               type="button"
               className="segmented__option"
-              aria-pressed={list.split === split}
-              onClick={() => switchTo(list.split)}
+              aria-pressed={item.day === split}
+              onClick={() => switchTo(item.day)}
             >
-              {list.label}
-              <small>{list.days}</small>
+              {item.label}
+              <small>{item.weekday}</small>
             </button>
           ))}
         </div>
 
         {items && (
           <section className="card">
-            <p className="label">{current.days}</p>
+            <p className="label">{WEEKDAY_NAMES[current.weekday]}</p>
             <h2 className="heading">{current.label}</h2>
             {items.length === 0 ? (
-              <p className="muted">Diese Liste ist noch leer.</p>
+              <p className="muted">Für diesen Tag stehen noch keine Übungen im Plan.</p>
             ) : (
               <ul className="rows">
                 {items.map((item, index) => {
@@ -355,6 +360,9 @@ export default function Plan() {
                         >
                           <span className="row__name">{exercise.name}</span>
                           <span className="muted small">{formatTarget(entry)}</span>
+                          {item.otherDays.length > 0 && (
+                            <span className="muted small">Auch {listJoin(item.otherDays.map(splitLabel))}</span>
+                          )}
                         </button>
                         <button
                           type="button"

@@ -10,7 +10,7 @@ Zielgerät ist ein iPhone, installiert über Safari („Zum Home-Bildschirm“).
 
 Vier Funktionen:
 
-1. **Trainingsplan** – 4er-Split mit zwei Übungslisten: Oberkörper (Mo und Do) und Unterkörper (Di und Fr). Übungen selbst anlegen, bearbeiten, sortieren
+1. **Trainingsplan** – vier Trainingstage mit je eigener Übungsliste: Oberkörper (Mo), Beine (Di), Push (Do), Pull (Fr). Übungen selbst anlegen, bearbeiten, sortieren. Bis 30.11.2026 waren es zwei Listen (Oberkörper Mo/Do, Unterkörper Di/Fr)
 2. **Training loggen** – pro Übung Sätze mit Gewicht und Wiederholungen, Werte vom letzten Mal sichtbar
 3. **Körpergewicht** – Tageswert eintragen, Diagramm mit Verlauf und 7-Tage-Durchschnitt
 4. **Fortschritt pro Übung** – Diagramm, wie sich eine Übung über die Zeit entwickelt
@@ -60,25 +60,29 @@ Lokale Daten sind weg, wenn der Browser-Speicher gelöscht wird oder das Handy v
 
 ```
 exercises      id, name, note?, archived
-planEntries    id, split (upper|lower), exerciseId, order, warmupSets, targetSets, targetRepsMin, targetRepsMax
-workouts       id, date (YYYY-MM-DD), split (upper|lower), startedAt, finishedAt?
+planEntries    id, split (upper|legs|push|pull), exerciseId, order, warmupSets, targetSets, targetRepsMin, targetRepsMax
+workouts       id, date (YYYY-MM-DD), split (upper|legs|push|pull, alt auch lower), startedAt, finishedAt?
 sets           id, workoutId, exerciseId, warmup, setNumber, weightKg, reps
 segments       id, workoutId, exerciseId, startedAt, endedAt?
 bodyWeights    date (YYYY-MM-DD, eindeutig), weightKg
 ```
 
-Die Zuordnung Wochentag zu Liste steht fest im Code, nicht in der Datenbank:
+Die Zuordnung Wochentag zu Trainingstag steht fest im Code (`src/lib/schedule.ts`), nicht in der Datenbank:
 
 ```
-Mo, Do  →  upper (Oberkörper)
-Di, Fr  →  lower (Unterkörper)
+Mo  →  upper (Oberkörper)
+Di  →  legs (Beine)
+Do  →  push (Push)
+Fr  →  pull (Pull)
 Mi, Sa, So  →  Ruhetag
 ```
 
 Entscheidungen dahinter:
 
-- **Zwei Listen statt vier.** Der Plan kennt nur Oberkörper und Unterkörper. Montag und Donnerstag greifen auf dieselbe Liste zu, Dienstag und Freitag ebenso. Eine Änderung an der Liste gilt sofort für beide Tage.
-- **„Letztes Mal“ kommt vom vorigen Training derselben Liste.** Am Donnerstag stehen die Werte vom Montag da, am Montag die vom Donnerstag davor.
+- **Vier Tage mit eigener Liste (seit 30.11.2026).** Jeder Tag hat eigene Reihenfolge, Sätze, Aufwärmsätze und Wiederholungsbereich. Dieselbe Übung kann an mehreren Tagen stehen (z. B. Seitheben Mo mit Aufwärmsatz, Do ohne) und bleibt dieselbe Übung: „Letztes Mal“, Fortschrittsdiagramm und Verlauf laufen über alle Tage zusammen.
+- **Alte Trainings behalten ihre Bezeichnung.** `lower` (Unterkörper) gibt es nur noch bei Trainings bis 30.11.2026, `upper` heißt weiter Oberkörper.
+- **Umstellung ohne neue Dexie-Version.** Schlüssel und Indizes blieben gleich, nur die Werte von `split` sind neu. Dexie Cloud gleicht Änderungen aus einer upgrade-Funktion nicht ab, deshalb stellt `src/lib/dayPlanDb.ts` einen alten Plan in einer normalen Transaktion um, und nur ohne Anmeldung. Angemeldet wurde der Plan einmal in der Cloud umgestellt.
+- **„Letztes Mal“ kommt vom vorigen Training mit dieser Übung**, egal an welchem Tag.
 - **Ein Training speichert Datum und Liste, nicht den Wochentag.** Wird ein Training an einem anderen Tag nachgeholt, bleibt alles stimmig.
 - **Übung und Plan sind getrennt.** Die Übung selbst (Name, Notiz) liegt in `exercises`, ihre Position in der Liste in `planEntries`. Wird sie aus dem Plan entfernt, bleiben ihre geloggten Sätze und ihr Fortschrittsdiagramm erhalten.
 - **Löschen lässt den Verlauf stehen.** Eine nie trainierte Übung wird beim Löschen vollständig entfernt. Eine schon trainierte verschwindet aus dem Plan (`archived`), die Übung selbst und ihre Sätze bleiben für den Verlauf erhalten.
@@ -179,11 +183,12 @@ Eine Übung nach der anderen statt einer langen Liste. Keine Tab-Leiste. Muss au
 
 ### Plan (`#/plan`) – Unterseite
 
-- Umschalter mit zwei Listen: **Oberkörper** (Mo · Do) und **Unterkörper** (Di · Fr). Die Wochentage stehen als Untertitel dabei
-- Übung hinzufügen: Name, Aufwärmsätze (0 bis 3), Arbeitssätze und Wiederholungen von/bis. Eine Übung der anderen Liste lässt sich per Antippen übernehmen. Gleiche Namen werden nicht doppelt angelegt
+- Umschalter mit vier Pillen: **Oberkörper** (Mo), **Beine** (Di), **Push** (Do), **Pull** (Fr). Der Wochentag steht klein darunter
+- Übung hinzufügen: Name, Aufwärmsätze (0 bis 3), Arbeitssätze und Wiederholungen von/bis. Eine Übung eines anderen Tages lässt sich per Antippen diesem Tag zuordnen. Gleiche Namen werden nicht doppelt angelegt
+- Steht eine Übung auch an anderen Tagen, zeigt die Zeile „Auch Push“ usw.
 - Tippen auf eine Zeile klappt die Bearbeitung auf: umbenennen, Aufwärmsätze, Arbeitssätze und Wiederholungsbereich ändern
 - Sortieren mit Hoch- und Runter-Pfeil pro Zeile
-- Umbenennen gilt für die Übung überall, also in beiden Listen. Ziele und Reihenfolge gelten je Liste
+- Umbenennen gilt für die Übung überall, also an allen Tagen. Ziele und Reihenfolge gelten je Tag
 - „Löschen“ fragt immer nach. Was dann passiert, sagt die Nachfrage:
   - Nie trainiert: Die Übung wird vollständig gelöscht
   - Schon trainiert: Sie verschwindet aus dem Plan, die eingetragenen Sätze bleiben im Verlauf
@@ -286,7 +291,16 @@ Beantwortet am 16.11.2026:
 
 ## Fester Trainingsplan
 
-Wird beim ersten Start eingetragen. Alle Übungen mit 3 Arbeitssätzen.
+Seit 30.11.2026 (`src/lib/seed.ts`), wird beim ersten Start eingetragen, wenn es noch keine Übungen gibt. A = 1 Aufwärmsatz, Wiederholungsbereiche wie bisher.
+
+| Tag | Übungen |
+|---|---|
+| Mo – Oberkörper | Brustpresse A+4 · Rudern (Maschine) A+4 · Seitheben A+3 · Trizeps am Kabelturm 3 · Single Arm Sulek Curls 3 |
+| Di – Beine | Beinpresse A+4 · Beinbeuger A+4 · Beinstrecker 4 · Waden an der Beinpresse A+4 · Bauch (Crunch-Maschine) 3 · Abduktoren 2 · Adduktoren 2 |
+| Do – Push | Brustpresse A+4 · Schulterpresse 3 · Butterfly 3 · Seitheben 3 · Trizeps am Kabelturm 3 |
+| Fr – Pull | Rudern (Maschine) A+4 · Latzug 4 · FacePull 3 · Bizeps am Kabelturm 3 · Reverse Kabel Handgelenk Curl 3 |
+
+Bis 30.11.2026 galt der Plan mit zwei Listen, alle Übungen mit 3 Arbeitssätzen:
 
 | Oberkörper (Mo · Do) | Aufwärmen | Wdh | | Unterkörper (Di · Fr) | Aufwärmen | Wdh |
 |---|---|---|---|---|---|---|

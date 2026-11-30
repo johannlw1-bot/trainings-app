@@ -1,27 +1,43 @@
-import type { Split } from '../db';
+import type { Day, Split } from '../db';
 
-/** Index = Date.getDay(), also Sonntag = 0. Mo/Do Oberkörper, Di/Fr Unterkörper, sonst Ruhetag. */
-const BY_WEEKDAY: (Split | null)[] = [null, 'upper', 'lower', null, 'upper', 'lower', null];
+/** Index = Date.getDay(), also Sonntag = 0. Mi, Sa und So sind Ruhetage. */
+const BY_WEEKDAY: (Day | null)[] = [null, 'upper', 'legs', null, 'push', 'pull', null];
 
 /** Geplante Trainingstage pro Woche (derzeit 4). */
 export const TRAININGS_PER_WEEK = BY_WEEKDAY.filter(Boolean).length;
 
-export const SPLITS: { split: Split; label: string; days: string }[] = [
-  { split: 'upper', label: 'Oberkörper', days: 'Mo · Do' },
-  { split: 'lower', label: 'Unterkörper', days: 'Di · Fr' },
+/** Die Trainingstage in Wochenreihenfolge, für den Umschalter im Plan. */
+export const DAYS: { day: Day; label: string; weekday: string }[] = [
+  { day: 'upper', label: 'Oberkörper', weekday: 'Mo' },
+  { day: 'legs', label: 'Beine', weekday: 'Di' },
+  { day: 'push', label: 'Push', weekday: 'Do' },
+  { day: 'pull', label: 'Pull', weekday: 'Fr' },
 ];
 
+const LABELS: Record<Split, string> = {
+  upper: 'Oberkörper',
+  legs: 'Beine',
+  push: 'Push',
+  pull: 'Pull',
+  // Nur alte Trainings aus dem Plan bis 30.11.2026
+  lower: 'Unterkörper',
+};
+
 export function splitLabel(split: Split): string {
-  return split === 'upper' ? 'Oberkörper' : 'Unterkörper';
+  return LABELS[split] ?? split;
 }
 
-/** Welche Liste an diesem Tag dran ist, oder null an einem Ruhetag. */
-export function splitForDate(date: Date): Split | null {
+export function isDay(split: string): split is Day {
+  return DAYS.some((item) => item.day === split);
+}
+
+/** Welcher Trainingstag an diesem Tag dran ist, oder null an einem Ruhetag. */
+export function splitForDate(date: Date): Day | null {
   return BY_WEEKDAY[date.getDay()];
 }
 
 /** Der nächste Trainingstag nach dem angegebenen Tag (der Tag selbst zählt nicht). */
-export function nextTraining(after: Date): { date: Date; split: Split } {
+export function nextTraining(after: Date): { date: Date; split: Day } {
   const date = new Date(after.getFullYear(), after.getMonth(), after.getDate());
   for (;;) {
     date.setDate(date.getDate() + 1);

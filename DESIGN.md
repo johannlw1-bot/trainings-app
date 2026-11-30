@@ -212,7 +212,7 @@ Icons kommen aus `src/components/Icon.tsx`: Linien-Icons, Strichstärke 2, runde
 
 Verwendet für: „Trainingsplan“ in den Einstellungen, Verlauf, Übersicht während des Trainings, Zeit pro Übung in der Auswertung, letzte Trainings im Übungsdetail.
 
-Im **Verlauf** zeigt die Kachel, welcher Teil trainiert wurde: Shirt (`upperBody`) für Oberkörper, Hose (`lowerBody`) für Unterkörper.
+Im **Verlauf** zeigt die Kachel, welcher Tag trainiert wurde: Shirt (`upperBody`) für Oberkörper, Hose (`lowerBody`) für Beine, Pfeil vom Strich weg (`push`) für Push, Pfeil zum Strich hin (`pull`) für Pull. Alte Trainings „Unterkörper“ zeigen ebenfalls die Hose.
 
 ### Karte
 
@@ -250,7 +250,7 @@ Mindestens 52 px hoch, `--radius-btn`, Schrift 17 px, 600. `.btn--block` macht d
 
 ### Umschalter
 
-`.segmented`, wie „Incomings / Outgoings“ in der Vorlage: dunkle Hülle (`--surface`), darin zwei oder drei Pillen. Die aktive Pille ist **gelb mit dunkler Schrift**, die anderen sind gedämpft. Zum Beispiel Oberkörper / Unterkörper im Plan, später der Zeitraum im Diagramm.
+`.segmented`, wie „Incomings / Outgoings“ in der Vorlage: dunkle Hülle (`--surface`), darin zwei bis vier Pillen. Die aktive Pille ist **gelb mit dunkler Schrift**, die anderen sind gedämpft. Zum Beispiel „Gewicht / Geschätztes 1RM“ auf der Übungsseite. Mit vier Pillen (`.segmented--four`, die Trainingstage im Plan: Name, darunter klein der Wochentag) sind Schrift (14 px) und Innenabstand kleiner, damit „Oberkörper“ auch bei 360 px Breite passt.
 
 ### Eingabefeld
 

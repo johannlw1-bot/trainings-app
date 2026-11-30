@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { nextTraining, splitForDate } from './schedule';
+import { nextTraining, splitForDate, splitLabel } from './schedule';
 
 // 16.11.2026 ist ein Montag.
 const day = (d: number) => new Date(2026, 10, d);
 
 describe('splitForDate', () => {
-  it('ordnet Montag und Donnerstag dem Oberkörper zu', () => {
+  it('ordnet Mo Oberkörper, Di Beine, Do Push und Fr Pull zu', () => {
     expect(splitForDate(day(16))).toBe('upper');
-    expect(splitForDate(day(19))).toBe('upper');
-  });
-
-  it('ordnet Dienstag und Freitag dem Unterkörper zu', () => {
-    expect(splitForDate(day(17))).toBe('lower');
-    expect(splitForDate(day(20))).toBe('lower');
+    expect(splitForDate(day(17))).toBe('legs');
+    expect(splitForDate(day(19))).toBe('push');
+    expect(splitForDate(day(20))).toBe('pull');
   });
 
   it('kennt Mittwoch, Samstag und Sonntag als Ruhetage', () => {
@@ -29,7 +26,7 @@ describe('splitForDate', () => {
 describe('nextTraining', () => {
   it('findet vom Mittwoch aus den Donnerstag', () => {
     const next = nextTraining(day(18));
-    expect(next.split).toBe('upper');
+    expect(next.split).toBe('push');
     expect(next.date.getDate()).toBe(19);
   });
 
@@ -41,7 +38,19 @@ describe('nextTraining', () => {
 
   it('zählt den Ausgangstag nicht mit', () => {
     const next = nextTraining(day(16));
-    expect(next.split).toBe('lower');
+    expect(next.split).toBe('legs');
     expect(next.date.getDate()).toBe(17);
+  });
+});
+
+describe('splitLabel', () => {
+  it('benennt die vier Tage und alte Trainings', () => {
+    expect(['upper', 'legs', 'push', 'pull', 'lower'].map((s) => splitLabel(s as never))).toEqual([
+      'Oberkörper',
+      'Beine',
+      'Push',
+      'Pull',
+      'Unterkörper',
+    ]);
   });
 });

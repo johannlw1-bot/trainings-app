@@ -19,15 +19,24 @@ function withOtherIds(rows: PlanRows): PlanRows {
 describe('buildDefaultPlan', () => {
   const rows = buildDefaultPlan(prefixes);
 
-  it('enthält alle Übungen beider Listen', () => {
-    const total = DEFAULT_PLAN.upper.length + DEFAULT_PLAN.lower.length;
-    expect(rows.exercises).toHaveLength(total);
-    expect(rows.planEntries).toHaveLength(total);
+  it('enthält alle Plätze der vier Tage, jede Übung aber nur einmal', () => {
+    const places = Object.values(DEFAULT_PLAN).flat();
+    expect(rows.planEntries).toHaveLength(places.length);
+    expect(rows.exercises).toHaveLength(new Set(places.map((item) => item.name)).size);
+    expect(rows.exercises).toHaveLength(18);
+  });
+
+  it('nimmt für eine Übung an mehreren Tagen dieselbe Übung', () => {
+    const brust = rows.exercises.find((exercise) => exercise.name === 'Brustpresse')!;
+    const days = rows.planEntries.filter((entry) => entry.exerciseId === brust.id).map((entry) => entry.split);
+    expect(days).toEqual(['upper', 'push']);
   });
 
   it('hat feste, private Schlüssel mit dem Präfix der Tabelle', () => {
-    expect(rows.exercises[0].id).toBe('#exrPlanUpper0');
-    expect(rows.planEntries[0]).toMatchObject({ id: '#plnEPlanUpper0', exerciseId: '#exrPlanUpper0' });
+    expect(rows.exercises[0].id).toBe('#exrPlan2Upper0');
+    expect(rows.planEntries[0]).toMatchObject({ id: '#plnEPlan2Upper0', exerciseId: '#exrPlan2Upper0' });
+    expect(rows.planEntries.find((e) => e.id === '#plnEPlan2Push0')).toMatchObject({ exerciseId: '#exrPlan2Upper0' });
+    expect(new Set(rows.planEntries.map((entry) => entry.id)).size).toBe(rows.planEntries.length);
     expect(new Set(rows.exercises.map((exercise) => exercise.id)).size).toBe(rows.exercises.length);
   });
 
@@ -45,7 +54,7 @@ describe('isUntouchedDefaultPlan', () => {
   });
 
   it('erkennt geänderte Ziele', () => {
-    const changed = { ...rows, planEntries: rows.planEntries.map((e, i) => (i === 0 ? { ...e, targetSets: 4 } : e)) };
+    const changed = { ...rows, planEntries: rows.planEntries.map((e, i) => (i === 0 ? { ...e, targetSets: 5 } : e)) };
     expect(isUntouchedDefaultPlan(changed)).toBe(false);
   });
 

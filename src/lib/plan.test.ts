@@ -78,28 +78,36 @@ describe('formatReps und formatTarget', () => {
 });
 
 describe('DEFAULT_PLAN', () => {
-  it('enthält 9 Übungen für den Oberkörper und 7 für den Unterkörper', () => {
-    expect(DEFAULT_PLAN.upper).toHaveLength(9);
-    expect(DEFAULT_PLAN.lower).toHaveLength(7);
+  it('hat vier Trainingstage mit 5, 7, 5 und 5 Übungen', () => {
+    expect(DEFAULT_PLAN.upper).toHaveLength(5);
+    expect(DEFAULT_PLAN.legs).toHaveLength(7);
+    expect(DEFAULT_PLAN.push).toHaveLength(5);
+    expect(DEFAULT_PLAN.pull).toHaveLength(5);
   });
 
-  it('beginnt mit den Übungen mit Aufwärmsatz', () => {
-    expect(DEFAULT_PLAN.upper.filter((e) => e.warmupSets > 0).map((e) => e.name)).toEqual([
-      'Brustpresse',
-      'Rudern (Maschine)',
-    ]);
-    expect(DEFAULT_PLAN.lower.filter((e) => e.warmupSets > 0).map((e) => e.name)).toEqual([
-      'Beinpresse',
-      'Beinbeuger',
-    ]);
+  it('legt Aufwärmsätze pro Tag fest', () => {
+    const warmups = (list: typeof DEFAULT_PLAN.upper) => list.filter((e) => e.warmupSets > 0).map((e) => e.name);
+    expect(warmups(DEFAULT_PLAN.upper)).toEqual(['Brustpresse', 'Rudern (Maschine)', 'Seitheben']);
+    expect(warmups(DEFAULT_PLAN.legs)).toEqual(['Beinpresse', 'Beinbeuger', 'Waden an der Beinpresse']);
+    expect(warmups(DEFAULT_PLAN.push)).toEqual(['Brustpresse']);
+    expect(warmups(DEFAULT_PLAN.pull)).toEqual(['Rudern (Maschine)']);
   });
 
-  it('hat keine doppelten Namen und nur gültige Bereiche', () => {
-    const all = [...DEFAULT_PLAN.upper, ...DEFAULT_PLAN.lower];
-    expect(new Set(all.map((e) => e.name.toLowerCase())).size).toBe(all.length);
+  it('hat keine doppelten Namen an einem Tag und nur gültige Bereiche', () => {
+    for (const list of Object.values(DEFAULT_PLAN)) {
+      expect(new Set(list.map((e) => e.name.toLowerCase())).size).toBe(list.length);
+      for (const exercise of list) {
+        expect([2, 3, 4]).toContain(exercise.sets);
+        expect(exercise.reps[0]).toBeLessThan(exercise.reps[1]);
+      }
+    }
+  });
+
+  it('gibt einer Übung an mehreren Tagen denselben Wiederholungsbereich', () => {
+    const all = Object.values(DEFAULT_PLAN).flat();
     for (const exercise of all) {
-      expect(exercise.sets).toBe(3);
-      expect(exercise.reps[0]).toBeLessThan(exercise.reps[1]);
+      const same = all.filter((other) => other.name === exercise.name);
+      for (const other of same) expect(other.reps).toEqual(exercise.reps);
     }
   });
 });

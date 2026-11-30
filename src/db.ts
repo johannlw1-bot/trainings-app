@@ -2,8 +2,17 @@ import Dexie, { type EntityTable, type Table } from 'dexie';
 import dexieCloud from 'dexie-cloud-addon';
 import { DATABASE_URL } from './cloudConfig';
 
-/** Die zwei Übungslisten: Oberkörper (Mo, Do) und Unterkörper (Di, Fr). */
-export type Split = 'upper' | 'lower';
+/**
+ * Die vier Trainingstage des Plans, jeder mit eigener Übungsliste: Oberkörper (Mo), Beine (Di),
+ * Push (Do), Pull (Fr). Dieselbe Übung kann an mehreren Tagen stehen und bleibt dieselbe Übung.
+ */
+export type Day = 'upper' | 'legs' | 'push' | 'pull';
+
+/**
+ * Welcher Plan trainiert wurde. „lower“ (Unterkörper, Di/Fr) stammt aus dem Plan bis 30.11.2026
+ * und kommt nur noch bei alten Trainings vor. Alte Trainings mit „upper“ heißen weiter Oberkörper.
+ */
+export type Split = Day | 'lower';
 
 /** Lokaler Kalendertag im Format YYYY-MM-DD, kein UTC-Zeitstempel. */
 export type LocalDate = string;
@@ -26,9 +35,14 @@ export interface Exercise {
   archived: boolean;
 }
 
-/** Position einer Übung in einer der beiden Listen, mit ihren Zielen. */
+/** Position einer Übung in der Liste eines Trainingstags, mit ihren Zielen für diesen Tag. */
 export interface PlanEntry {
   id: Id;
+  /**
+   * Der Trainingstag. Im Feld steht weiter „split“, damit Schlüssel und Index `[split+order]`
+   * gleich bleiben. „lower“ gibt es nur auf Geräten, deren alter Plan noch nicht umgestellt ist
+   * (lib/dayPlanDb.ts).
+   */
   split: Split;
   exerciseId: Id;
   order: number;
@@ -227,6 +241,12 @@ db.version(5).stores({
 // Version 6 (20.11.2026): Tabelle stash, nicht abgeglichen. Hält die Daten des Geräts beim Anmelden
 // zurück, bis sie mit der Cloud zusammengeführt sind. Bestehende Tabellen bleiben unverändert.
 db.version(6).stores({ stash: '[table+id]' });
+
+// 30.11.2026: Vier Trainingstage statt zwei Listen. Keine neue Version: Schlüssel und Indizes
+// bleiben gleich, `split` hat nur neue Werte (Day). Die Umstellung der Planeinträge darf nicht in
+// einer upgrade-Funktion stehen, denn Dexie Cloud gleicht Änderungen aus einer versionchange-
+// Transaktion nicht ab (sie würden auf iPhone und Mac auseinanderlaufen). Sie läuft deshalb wie
+// migrateLegacyData() in einer normalen Transaktion (lib/dayPlanDb.ts).
 
 db.cloud.configure({
   databaseUrl: DATABASE_URL,

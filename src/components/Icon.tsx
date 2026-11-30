@@ -16,8 +16,12 @@ const PATHS = {
   dumbbell: 'M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12',
   // Oberkörper: Shirt mit Schultern und Ärmeln
   upperBody: 'M9 3.5L4 6l-1.5 4.5L6 12v8.5h12V12l3.5-1.5L20 6l-5-2.5a3 3 0 0 1-6 0z',
-  // Unterkörper: Hose mit Bund und zwei Beinen
+  // Beine (und Unterkörper alter Trainings): Hose mit Bund und zwei Beinen
   lowerBody: 'M6 3h12l.5 18h-5L12 10l-1.5 11h-5L6 3zM6 7h12',
+  // Push: Arm drückt vom Körper (senkrechter Strich) weg
+  push: 'M4 4v16M9 12h11M15 7l5 5-5 5',
+  // Pull: Arm zieht zum Körper heran
+  pull: 'M4 4v16M20 12H9M14 7l-5 5 5 5',
   trend: 'M3 17l5-5 4 3 8-8M15 7h5v5',
   clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
   edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z',

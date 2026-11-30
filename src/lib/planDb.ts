@@ -1,18 +1,19 @@
 // Lesen und Ändern des Plans in der Datenbank. Jede Änderung wird sofort gespeichert.
 import Dexie from 'dexie';
-import { db, type Exercise, type PlanEntry, type Split } from '../db';
+import { db, type Day, type Exercise, type PlanEntry, type Split } from '../db';
+import { DAYS } from './schedule';
 import { moveItem, normalizeName, sameName, type Targets } from './plan';
 
 export interface PlanItem {
   entry: PlanEntry;
   exercise: Exercise;
-  /** Steht die Übung auch in der anderen Liste? */
-  inOtherList: boolean;
+  /** Die anderen Trainingstage, an denen die Übung auch steht, in Wochenreihenfolge */
+  otherDays: Day[];
   /** Gibt es schon eingetragene Sätze zu dieser Übung? */
   trained: boolean;
 }
 
-/** Eine Übung aus der anderen Liste, die sich in diese übernehmen lässt. */
+/** Eine Übung von einem anderen Tag, die sich diesem Tag zuordnen lässt. */
 export interface AddableExercise {
   exercise: Exercise;
   targets: Targets;
@@ -39,27 +40,39 @@ function targetsOf(entry: PlanEntry): Targets {
   return { warmupSets, targetSets, targetRepsMin, targetRepsMax };
 }
 
-/** Die Übungen einer Liste in ihrer Reihenfolge. */
+/**
+ * Die Übungen eines Trainingstags in ihrer Reihenfolge. Nimmt jeden `split`, auch „lower“, damit
+ * alte Trainings ihre Auswertung behalten (deren Liste ist dann leer).
+ */
 export async function loadPlan(split: Split): Promise<PlanItem[]> {
   const entries = await entriesOf(split);
   const exercises = await db.exercises.bulkGet(entries.map((entry) => entry.exerciseId));
-  const elsewhere = new Set(
-    (await db.planEntries.toArray()).filter((e) => e.split !== split).map((e) => e.exerciseId),
-  );
+  const all = await db.planEntries.toArray();
+  const daysOf = (exerciseId: string) =>
+    DAYS.map((item) => item.day).filter(
+      (day) => day !== split && all.some((e) => e.split === day && e.exerciseId === exerciseId),
+    );
   const counts = await Promise.all(entries.map((entry) => setCount(entry.exerciseId)));
   return entries.flatMap((entry, i) => {
     const exercise = exercises[i];
-    return exercise
-      ? [{ entry, exercise, inOtherList: elsewhere.has(exercise.id), trained: counts[i] > 0 }]
-      : [];
+    return exercise ? [{ entry, exercise, otherDays: daysOf(exercise.id), trained: counts[i] > 0 }] : [];
   });
 }
 
-/** Die Übungen der anderen Liste, die in dieser noch nicht stehen. */
-export async function loadAddable(split: Split): Promise<AddableExercise[]> {
+/**
+ * Die Übungen der anderen Tage, die an diesem Tag noch nicht stehen, jede nur einmal. Als Ziele
+ * werden die vom ersten Tag in der Woche vorgeschlagen, an dem sie steht.
+ */
+export async function loadAddable(day: Day): Promise<AddableExercise[]> {
   const entries = await db.planEntries.toArray();
-  const inThisList = new Set(entries.filter((e) => e.split === split).map((e) => e.exerciseId));
-  const others = entries.filter((e) => e.split !== split && !inThisList.has(e.exerciseId));
+  const weekIndex = (split: Split) => DAYS.findIndex((item) => item.day === split);
+  const inThisDay = new Set(entries.filter((e) => e.split === day).map((e) => e.exerciseId));
+  const first = new Map<string, PlanEntry>();
+  for (const entry of [...entries].sort((a, b) => weekIndex(a.split) - weekIndex(b.split) || a.order - b.order)) {
+    if (entry.split === day || inThisDay.has(entry.exerciseId) || first.has(entry.exerciseId)) continue;
+    first.set(entry.exerciseId, entry);
+  }
+  const others = [...first.values()];
   const exercises = await db.exercises.bulkGet(others.map((entry) => entry.exerciseId));
   return others
     .flatMap((entry, i) => {
@@ -70,12 +83,12 @@ export async function loadAddable(split: Split): Promise<AddableExercise[]> {
 }
 
 /**
- * Hängt eine Übung ans Ende der Liste. Gibt es schon eine Übung mit diesem Namen
- * (in der anderen Liste, oder gelöscht mit erhaltenem Verlauf), wird sie wiederverwendet.
- * So bleibt ihr Verlauf zusammen, statt dass zwei gleichnamige Übungen entstehen.
+ * Hängt eine Übung ans Ende der Liste des Tages. Gibt es schon eine Übung mit diesem Namen
+ * (an einem anderen Tag, oder gelöscht mit erhaltenem Verlauf), wird sie wiederverwendet.
+ * So bleibt ihr Verlauf über alle Tage zusammen, statt dass zwei gleichnamige Übungen entstehen.
  */
 export async function addExercise(
-  split: Split,
+  split: Day,
   rawName: string,
   targets: Targets,
 ): Promise<NameResult> {
@@ -103,7 +116,7 @@ export async function addExercise(
   });
 }
 
-/** Benennt die Übung um. Das gilt für beide Listen und alle bisherigen Trainings. */
+/** Benennt die Übung um. Das gilt für alle Tage und alle bisherigen Trainings. */
 export async function renameExercise(exerciseId: string, rawName: string): Promise<NameResult> {
   const name = normalizeName(rawName);
   if (!name) return 'empty';
@@ -123,7 +136,7 @@ export async function setTargets(entryId: string, targets: Targets): Promise<voi
 }
 
 /** Verschiebt einen Eintrag um eine Stelle nach oben (-1) oder unten (+1). */
-export async function moveEntry(split: Split, entryId: string, direction: -1 | 1): Promise<void> {
+export async function moveEntry(split: Day, entryId: string, direction: -1 | 1): Promise<void> {
   await db.transaction('rw', db.planEntries, async () => {
     const entries = await entriesOf(split);
     const moved = moveItem(
@@ -137,8 +150,8 @@ export async function moveEntry(split: Split, entryId: string, direction: -1 | 1
 }
 
 /**
- * Löscht die Übung aus der Liste.
- * - Steht sie auch in der anderen Liste, bleibt sie dort unverändert.
+ * Löscht die Übung aus der Liste eines Tages.
+ * - Steht sie auch an anderen Tagen, bleibt sie dort unverändert.
  * - Wurde sie noch nie trainiert, wird sie vollständig gelöscht.
  * - Wurde sie schon trainiert, verschwindet sie aus dem Plan, die Übung selbst und ihre
  *   eingetragenen Sätze bleiben aber für den Verlauf erhalten.

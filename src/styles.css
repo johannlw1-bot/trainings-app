@@ -702,6 +702,17 @@ button {
   color: var(--on-accent);
 }
 
+/* Vier Pillen (Trainingstage im Plan): etwas kleinere Schrift und weniger Rand, damit
+   „Oberkörper“ auch bei 360 px Breite in eine Pille passt. */
+.segmented--four {
+  gap: 2px;
+}
+
+.segmented--four .segmented__option {
+  padding: var(--space-1) 2px;
+  font-size: 0.875rem;
+}
+
 /* ---------- Eingabefelder ---------- */
 
 .field {
