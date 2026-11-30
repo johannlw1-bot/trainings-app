@@ -387,3 +387,7 @@ Sparsam. Buttons geben beim Drücken kurz nach (80 ms). Keine Einblend-Animation
 - Zahlen und Timer mit Tabellenziffern
 - Alle Farben, Abstände und Rundungen aus den Variablen
 - Trainingsansicht in 390 × 844 ohne Scrollen; in 375 × 667 darf nur der Satzbereich scrollen
+
+## App-Icon
+
+Neongelber Surfer mit Hantel auf vollflächig schwarzem Grund (`--bg`, deckend, nie transparent). Das Original liegt in `public/icons/logo-surfer.png`, alle Icons erzeugt `node scripts/make-icons.mjs` daraus: `apple-touch-icon.png` (180 px), `icons/icon-192.png` und `icon-512.png`, die maskierbaren `icons/icon-maskable-192.png` und `-512.png`, dazu `favicon.png` (64 px). Das Motiv wird an seinem Rahmen mittig ausgerichtet und nimmt 72 % der Kante ein, damit die von iOS abgerundeten Ecken nichts abschneiden. Bei den maskierbaren Icons liegt der ganze Rahmen im sicheren Kreis (80 % Durchmesser), beim Favicon füllt es 90 %. Auf dem Home-Bildschirm (60 px) ist es gut erkennbar, als Favicon in 16 px nicht mehr.

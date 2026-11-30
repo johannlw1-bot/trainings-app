@@ -12,7 +12,7 @@ export default defineConfig(({ command }) => ({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Training',
         short_name: 'Training',
@@ -25,12 +25,15 @@ export default defineConfig(({ command }) => ({
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
         // Alles für den Offline-Betrieb vorab speichern, auch die Schrift.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Das Original des Logos (über 5 MB) braucht die App nicht, nur die Icons daraus.
+        globIgnores: ['icons/logo-surfer.png'],
       },
     }),
   ],
