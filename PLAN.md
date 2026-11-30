@@ -298,7 +298,7 @@ Seit 30.11.2026 (`src/lib/seed.ts`), wird beim ersten Start eingetragen, wenn es
 | Mo – Oberkörper | Brustpresse A+4 · Rudern (Maschine) A+4 · Seitheben A+3 · Trizeps am Kabelturm 3 · Single Arm Sulek Curls 3 |
 | Di – Beine | Beinpresse A+4 · Beinbeuger A+4 · Beinstrecker 4 · Waden an der Beinpresse A+4 · Bauch (Crunch-Maschine) 3 · Abduktoren 2 · Adduktoren 2 |
 | Do – Push | Brustpresse A+4 · Schulterpresse 3 · Butterfly 3 · Seitheben 3 · Trizeps am Kabelturm 3 |
-| Fr – Pull | Rudern (Maschine) A+4 · Latzug 4 · FacePull 3 · Bizeps am Kabelturm 3 · Reverse Kabel Handgelenk Curl 3 |
+| Fr – Pull | Rudern (Maschine) A+4 · Latzug 4 · FacePull 3 · Bizeps am Kabelturm 3 · Reverse Handgelenk-Curls am Kabel 3 (12–20) |
 
 Bis 30.11.2026 galt der Plan mit zwei Listen, alle Übungen mit 3 Arbeitssätzen:
 

@@ -44,7 +44,7 @@ export const DEFAULT_PLAN: Record<Day, SeedExercise[]> = {
     { name: 'Latzug', warmupSets: 0, sets: 4, reps: [8, 12] },
     { name: 'FacePull', warmupSets: 0, sets: 3, reps: [12, 15] },
     { name: 'Bizeps am Kabelturm', warmupSets: 0, sets: 3, reps: [10, 15] },
-    { name: 'Reverse Kabel Handgelenk Curl', warmupSets: 0, sets: 3, reps: [8, 12] },
+    { name: 'Reverse Handgelenk-Curls am Kabel', warmupSets: 0, sets: 3, reps: [12, 20] },
   ],
 };
 
